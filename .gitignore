@@ -30,3 +30,19 @@ build/
 
 # Tauri
 src-tauri/target/
+src-tauri/Cargo.lock
+
+# Rust
+*.rs.bk
+*.rlib
+*.profraw
+*.profdata
+*.pdb
+
+# Logs
+*.log
+src-tauri/src/**/*.log
+
+# Environment
+.env*
+!.env.example

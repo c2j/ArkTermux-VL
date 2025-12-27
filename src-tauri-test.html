@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Tauri API Test</title>
+</head>
+<body>
+    <h1>Tauri API Test</h1>
+    <pre id="output"></pre>
+
+    <script>
+        const output = document.getElementById('output');
+
+        function log(msg) {
+            output.textContent += msg + '\n';
+            console.log(msg);
+        }
+
+        log('=== Tauri Environment Test ===');
+        log('window.__TAURI__ exists: ' + ('__TAURI__' in window));
+        log('window.__TAURI__ type: ' + typeof window.__TAURI__);
+
+        if (window.__TAURI__) {
+            log('__TAURI__.core exists: ' + ('core' in window.__TAURI__));
+            log('__TAURI__.event exists: ' + ('event' in window.__TAURI__));
+
+            if (window.__TAURI__.core) {
+                log('__TAURI__.core.invoke type: ' + typeof window.__TAURI__.core.invoke);
+            }
+
+            if (window.__TAURI__.event) {
+                log('__TAURI__.event.listen type: ' + typeof window.__TAURI__.event.listen);
+            }
+
+            // Test invoke
+            if (window.__TAURI__.core?.invoke) {
+                log('\nTesting invoke...');
+                window.__TAURI__.core.invoke('get_sessions')
+                    .then(sessions => {
+                        log('get_sessions success: ' + JSON.stringify(sessions, null, 2));
+                    })
+                    .catch(err => {
+                        log('get_sessions error: ' + err);
+                    });
+            }
+        }
+
+        log('\n=== Test Complete ===');
+    </script>
+</body>
+</html>
