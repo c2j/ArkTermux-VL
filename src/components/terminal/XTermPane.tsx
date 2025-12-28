@@ -132,6 +132,10 @@ export const XTermPane = forwardRef<XTermPaneRef, XTermPaneProps>(
           isBackendAvailable,
         );
         console.log(`[XTermPane ${id}] initialized:`, initialized);
+        
+        // Debug: Check if terminal is focused and active
+        console.log(`[XTermPane ${id}] isActive:`, isActive);
+        console.log(`[XTermPane ${id}] terminal exists:`, !!termRef.current);
 
         if (!sessionId || !paneId || !isBackendAvailable) {
           console.log(`[XTermPane ${id}] Using mock mode - missing:`, {
@@ -151,6 +155,12 @@ export const XTermPane = forwardRef<XTermPaneRef, XTermPaneProps>(
           `[XTermPane ${id}] Sending input to backend:`,
           JSON.stringify(data),
         );
+
+        // For debugging: also echo locally to verify input is working
+        if (termRef.current) {
+          console.log(`[XTermPane ${id}] Local echo for debugging:`, JSON.stringify(data));
+          termRef.current.write(data);
+        }
 
         try {
           // Import invoke dynamically

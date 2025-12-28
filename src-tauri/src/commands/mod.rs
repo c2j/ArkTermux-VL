@@ -2,6 +2,7 @@
 
 pub mod session;
 pub mod terminal;
+pub mod ssh;
 
 use tauri::State;
 use crate::terminal::manager::TerminalManager;
@@ -9,3 +10,4 @@ use crate::terminal::manager::TerminalManager;
 // Re-exports
 pub use session::*;
 pub use terminal::*;
+pub use ssh::*;

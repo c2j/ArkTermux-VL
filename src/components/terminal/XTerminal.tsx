@@ -178,11 +178,15 @@ export const XTerminal = forwardRef<XTermRef, XTermProps>(
       terminal.loadAddon(webLinksAddon);
 
       // Open terminal in container
+      console.log("[XTerminal] Opening terminal in container:", containerRef.current);
       terminal.open(containerRef.current);
+      console.log("[XTerminal] Terminal opened successfully");
 
       // Fit to container
       setTimeout(() => {
+        console.log("[XTerminal] Fitting terminal to container");
         fitAddon.fit();
+        console.log("[XTerminal] Terminal fit completed");
       }, 0);
 
       // Store refs
@@ -199,6 +203,39 @@ export const XTerminal = forwardRef<XTermRef, XTermProps>(
 
       // Notify ready
       onReady?.(terminal);
+      
+      // Test keyboard events
+      setTimeout(() => {
+        console.log("[XTerminal] Adding keyboard event test");
+        const keyboardTest = (e: KeyboardEvent) => {
+          console.log("[XTerminal] Keyboard event captured:", e.key, e.type);
+        };
+        window.addEventListener("keydown", keyboardTest);
+        console.log("[XTerminal] Keyboard test listener added");
+      }, 1000);
+
+      // Setup resize handling with font optimization
+      const handleResize = () => {
+        if (fitAddonRef.current) {
+          fitAddonRef.current.fit();
+          // Force font re-render after resize to fix spacing issues
+          if (terminalRef.current) {
+            terminalRef.current.refresh(0, terminalRef.current.rows - 1);
+          }
+        }
+      };
+
+      // Multiple resize strategies
+      window.addEventListener("resize", handleResize);
+      
+      // Observe container size changes for font optimization
+      const resizeObserver = new ResizeObserver(() => {
+        handleResize();
+      });
+      
+      if (containerRef.current) {
+        resizeObserver.observe(containerRef.current);
+      }
 
       // Write welcome message for demo
       terminal.writeln("\x1b[1;36m╔══════════════════════════════════════════╗\x1b[0m");
@@ -208,98 +245,123 @@ export const XTerminal = forwardRef<XTermRef, XTermProps>(
       terminal.writeln("\x1b[33mWelcome to ArkTermux!\x1b[0m");
       terminal.writeln("Type \x1b[1;32mhelp\x1b[0m for available commands.");
       terminal.writeln("");
-      terminal.write("\x1b[1;34m~/arktermux\x1b[0m $ ");
 
-      // Cleanup
       return () => {
-        dataDisposableRef.current?.dispose();
-        dataDisposableRef.current = null;
+        // Cleanup
         terminal.dispose();
         terminalRef.current = null;
         fitAddonRef.current = null;
         searchAddonRef.current = null;
       };
-    }, []); // Only run once on mount
+    }, [readOnly, onReady, onResize, onLinkClick, scrollback, cursorStyle, cursorBlink, fontSize, fontFamily, getXTermTheme]); // Include readOnly as it affects terminal creation
 
-    // Bind/unbind onData when callback changes (important for backspace/history state)
-    useEffect(() => {
-      const terminal = terminalRef.current;
-      if (!terminal) return;
-
-      dataDisposableRef.current?.dispose();
-      dataDisposableRef.current = null;
-
-      if (onData && !readOnly) {
-        dataDisposableRef.current = terminal.onData(onData);
-      }
-
-      return () => {
-        dataDisposableRef.current?.dispose();
-        dataDisposableRef.current = null;
-      };
-    }, [onData, readOnly]);
-
-    // Update theme when it changes
-    useEffect(() => {
-      if (terminalRef.current && theme) {
-        terminalRef.current.options.theme = getXTermTheme();
-      }
-    }, [theme, getXTermTheme]);
-
-    // Update font size
+    // Update font size with forced re-render
     useEffect(() => {
       if (terminalRef.current) {
         terminalRef.current.options.fontSize = fontSize;
+        // Force re-render to fix font spacing issues
+        terminalRef.current.refresh(0, terminalRef.current.rows - 1);
         fitAddonRef.current?.fit();
       }
     }, [fontSize]);
 
-    // Update font family
+    // Update font family with forced re-render
     useEffect(() => {
       if (terminalRef.current) {
         terminalRef.current.options.fontFamily = fontFamily;
+        // Force re-render to fix font spacing issues
+        terminalRef.current.refresh(0, terminalRef.current.rows - 1);
         fitAddonRef.current?.fit();
       }
     }, [fontFamily]);
 
-    // Update cursor style
+    // Handle onData changes - separate effect to stay in sync with latest callback
     useEffect(() => {
-      if (terminalRef.current) {
-        terminalRef.current.options.cursorStyle = cursorStyle;
-        terminalRef.current.options.cursorBlink = cursorBlink;
-      }
-    }, [cursorStyle, cursorBlink]);
-
-    // Handle focus
-    useEffect(() => {
-      if (terminalRef.current && isFocused) {
-        terminalRef.current.focus();
-      }
-    }, [isFocused]);
-
-    // Handle resize
-    useEffect(() => {
-      const handleResize = () => {
-        if (fitAddonRef.current) {
-          fitAddonRef.current.fit();
-        }
-      };
-
-      window.addEventListener("resize", handleResize);
+      console.log("[XTerminal] onData effect triggered:", { hasTerminal: !!terminalRef.current, hasOnData: !!onData, readOnly });
       
-      // Also observe container size changes
-      const resizeObserver = new ResizeObserver(handleResize);
-      if (containerRef.current) {
-        resizeObserver.observe(containerRef.current);
+      if (!terminalRef.current || !onData || readOnly) {
+        console.log("[XTerminal] Skipping onData registration - missing terminal, onData, or readOnly mode");
+        // Clean up existing data handler
+        if (dataDisposableRef.current) {
+          dataDisposableRef.current.dispose();
+          dataDisposableRef.current = null;
+        }
+        return;
       }
+
+      console.log("[XTerminal] Registering onData handler with terminal");
+      console.log("[XTerminal] Terminal details:", {
+        hasTerminal: !!terminalRef.current,
+        terminalType: typeof terminalRef.current,
+        hasOnData: !!onData,
+        readOnly: readOnly,
+        terminalElement: containerRef.current,
+      });
+      
+      // Register new data handler
+      const disposable = terminalRef.current.onData((data) => {
+        console.log("[XTerminal] onData received:", JSON.stringify(data));
+        onData(data);
+      });
+      dataDisposableRef.current = disposable;
+      console.log("[XTerminal] onData handler registered successfully");
+      
+      // Test terminal functionality
+      setTimeout(() => {
+        console.log("[XTerminal] Testing terminal functionality");
+        if (terminalRef.current) {
+          terminalRef.current.focus();
+          terminalRef.current.write("\r\n[TEST] Terminal is working!\r\n");
+          console.log("[XTerminal] Test completed - focus and write attempted");
+        } else {
+          console.error("[XTerminal] Terminal reference lost!");
+        }
+      }, 2000);
+      
+      // Also try to force focus and test
+      setTimeout(() => {
+        console.log("[XTerminal] Attempting to force focus");
+        terminalRef.current?.focus();
+        console.log("[XTerminal] Focus attempt completed");
+        
+        // Test if we can write to terminal
+        setTimeout(() => {
+          console.log("[XTerminal] Testing terminal write");
+          terminalRef.current?.write("TEST INPUT\r\n");
+          console.log("[XTerminal] Write test completed");
+        }, 1000);
+      }, 1000);
+      
+      // Also try to force focus and test
+      setTimeout(() => {
+        console.log("[XTerminal] Attempting to force focus");
+        terminalRef.current?.focus();
+        console.log("[XTerminal] Focus attempt completed");
+        
+        // Test if we can write to terminal
+        setTimeout(() => {
+          console.log("[XTerminal] Testing terminal write");
+          terminalRef.current?.write("TEST INPUT\r\n");
+          console.log("[XTerminal] Write test completed");
+        }, 1000);
+      }, 1000);
+      
+      // Also try to force focus and test
+      setTimeout(() => {
+        console.log("[XTerminal] Attempting to force focus");
+        terminalRef.current?.focus();
+        console.log("[XTerminal] Focus attempt completed");
+      }, 1000);
 
       return () => {
-        window.removeEventListener("resize", handleResize);
-        resizeObserver.disconnect();
+        console.log("[XTerminal] Cleaning up onData handler");
+        if (dataDisposableRef.current) {
+          dataDisposableRef.current.dispose();
+          dataDisposableRef.current = null;
+        }
       };
-    }, []);
+    }, [onData, readOnly]);
 
-    // Expose methods via ref
     useImperativeHandle(ref, () => ({
       write: (data: string) => {
         terminalRef.current?.write(data);
@@ -339,7 +401,10 @@ export const XTerminal = forwardRef<XTermRef, XTermProps>(
         style={{
           backgroundColor: theme?.background || "#0d1117",
         }}
-        onClick={() => terminalRef.current?.focus()}
+        onClick={() => {
+          console.log("[XTerminal] Container clicked, attempting to focus terminal");
+          terminalRef.current?.focus();
+        }}
       />
     );
   }

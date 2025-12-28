@@ -102,7 +102,7 @@ export const XTermSplitPane = forwardRef<XTermSplitPaneRef, XTermSplitPaneProps>
           style={{ backgroundColor: theme?.brightBlack || "#484f58" }}
         >
           <div 
-            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
             style={{ backgroundColor: theme?.cyan || "#58a6ff" }}
           />
         </ResizableHandle>
@@ -149,7 +149,7 @@ export const XTermSplitPane = forwardRef<XTermSplitPaneRef, XTermSplitPaneProps>
           style={{ backgroundColor: theme?.brightBlack || "#484f58" }}
         >
           <div 
-            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
             style={{ backgroundColor: theme?.cyan || "#58a6ff" }}
           />
         </ResizableHandle>
@@ -198,7 +198,7 @@ export const XTermSplitPane = forwardRef<XTermSplitPaneRef, XTermSplitPaneProps>
               style={{ backgroundColor: theme?.brightBlack || "#484f58" }}
             >
               <div 
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
                 style={{ backgroundColor: theme?.cyan || "#58a6ff" }}
               />
             </ResizableHandle>
@@ -224,7 +224,7 @@ export const XTermSplitPane = forwardRef<XTermSplitPaneRef, XTermSplitPaneProps>
           style={{ backgroundColor: theme?.brightBlack || "#484f58" }}
         >
           <div 
-            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
             style={{ backgroundColor: theme?.cyan || "#58a6ff" }}
           />
         </ResizableHandle>
@@ -250,7 +250,7 @@ export const XTermSplitPane = forwardRef<XTermSplitPaneRef, XTermSplitPaneProps>
               style={{ backgroundColor: theme?.brightBlack || "#484f58" }}
             >
               <div 
-                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
                 style={{ backgroundColor: theme?.cyan || "#58a6ff" }}
               />
             </ResizableHandle>

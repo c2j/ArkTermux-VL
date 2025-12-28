@@ -52,9 +52,9 @@ async fn main() {
                                     info!("[EVENT_FORWARD] Forwarding terminal output event: session={}, pane={}, data_len={}, timestamp={}",
                                         session_id, pane_id, data.len(), timestamp);
 
-                                    // Log preview of output data
-                                    let preview = if data.len() > 30 {
-                                        format!("{}...", &data[..30])
+                                    // Log preview of output data (use char-boundary-safe truncation)
+                                    let preview = if data.chars().count() > 30 {
+                                        data.chars().take(30).collect::<String>() + "..."
                                     } else {
                                         data.clone()
                                     };
@@ -105,6 +105,7 @@ async fn main() {
             commands::get_saved_sessions,
             commands::load_session,
             commands::delete_saved_session,
+            commands::connect_ssh,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

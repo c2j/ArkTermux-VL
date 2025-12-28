@@ -2,6 +2,7 @@
 
 pub mod manager;
 pub mod pty;
+pub mod ssh;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -154,4 +155,23 @@ pub struct SavedPane {
     pub id: String,
     pub name: String,
     pub cwd: String,
+}
+
+// SSH-related entities (T077)
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SSHConnectionConfig {
+    pub host: String,
+    pub port: u16,
+    pub username: String,
+    pub auth_type: SSHAuthType,
+    pub password: Option<String>,
+    pub private_key_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum SSHAuthType {
+    Password,
+    PrivateKey,
+    Agent,
 }

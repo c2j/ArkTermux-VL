@@ -125,19 +125,62 @@ export const TerminalApp = () => {
   const splitPaneRef = useRef<XTermSplitPaneRef>(null);
   const broadcastInputRef = useRef<HTMLInputElement>(null);
 
-  // Get current panes based on mode
+  // Get current panes based on mode - use real pane IDs from backend
   const getCurrentPanes = useCallback(() => {
-    switch (mode) {
-      case "single":
-        return singlePane;
-      case "split":
-        return splitPanes;
-      case "quad":
-        return quadPanes;
-      default:
-        return singlePane;
+    const session = realSessions.find(s => s.id === effectiveSessionId);
+    const panes = session?.panes || [];
+    
+    console.log('[TerminalApp] getCurrentPanes:', { mode, effectiveSessionId, session, panes });
+    
+    if (mode === "single") {
+      return [{ id: effectivePaneId, cwd: session?.panes[0]?.name || "main" }];
     }
-  }, [mode]);
+    
+    if (mode === "split") {
+      if (panes.length >= 2) {
+        return panes.slice(0, 2).map((p, i) => ({
+          id: p.id,
+          cwd: p.name || ("pane-" + (i+1))
+        }));
+      }
+      // Return single pane repeated if only one pane exists (both panes share same ID)
+      const firstPaneId = panes[0]?.id || effectivePaneId;
+      const firstPaneCwd = panes[0]?.name || "main";
+      return [
+        { id: firstPaneId, cwd: firstPaneCwd },
+        { id: firstPaneId, cwd: firstPaneCwd } // Same ID to share PTY
+      ];
+    }
+    
+    if (mode === "quad") {
+      if (panes.length >= 4) {
+        return panes.map(p => ({
+          id: p.id,
+          cwd: p.name || "~"
+        }));
+      }
+      // Return fewer panes if not enough exist
+      const result = [];
+      for (let i = 0; i < 4; i++) {
+        if (i < panes.length) {
+          result.push({ id: panes[i].id, cwd: panes[i].name || ("pane-" + (i+1)) });
+        } else {
+          result.push({ id: "quad-" + (i+1), cwd: "~" });
+        }
+      }
+      return result;
+    }
+    
+    return [{ id: effectivePaneId, cwd: "main" }];
+  }, [mode, effectiveSessionId, effectivePaneId, realSessions]);
+
+  // Wrapper for pane focus - update the current effective pane ID
+  const handlePaneFocus = useCallback((paneId: string) => {
+    // Update local state
+    setActivePaneId(paneId);
+    // The context's realActivePaneId should be updated via terminal context
+    console.log('[TerminalApp] Pane focused:', paneId);
+  }, [setActivePaneId]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -151,7 +194,26 @@ export const TerminalApp = () => {
           return "single";
         });
         // Update active pane for new mode
-        setActivePaneId(mode === "single" ? "left" : mode === "split" ? "quad-1" : "main");
+        const newMode = prev === "single" ? "split" : prev === "split" ? "quad" : "single";
+        
+        // Get current session to determine pane ID
+        const currentSession = realSessions.find(s => s.id === effectiveSessionId);
+        const currentPanes = currentSession?.panes || [];
+        
+        let newPaneId = "main";
+        if (newMode === "split" && currentPanes.length >= 2) {
+          newPaneId = currentPanes[0].id; // First pane
+        } else if (newMode === "quad" && currentPanes.length >= 4) {
+          newPaneId = currentPanes[0].id; // First pane
+        } else if (newMode !== "single") {
+          // Fallback to current effective pane if available
+          newPaneId = currentPanes[0]?.id || effectivePaneId;
+        }
+        
+        console.log('[TerminalApp] Mode switch:', { prev, newMode, newPaneId, currentPanes });
+        
+        setMode(newMode);
+        setActivePaneId(newPaneId);
       }
       // Ctrl+B - Toggle sidebar
       if (e.ctrlKey && e.key === "b") {
@@ -392,12 +454,15 @@ export const TerminalApp = () => {
         {sidebarVisible && (
           <TerminalSidebar
             sessions={sessions}
-            activeSessionId={activeSessionId}
-            activePaneId={activeSessionPaneId}
-            onSessionSelect={setActiveSessionId}
+            activeSessionId={effectiveSessionId}
+            activePaneId={effectivePaneId}
+            onSessionSelect={(sessionId) => {
+              // This should update the context
+              console.log('[TerminalApp] Session selected:', sessionId);
+            }}
             onPaneSelect={(sessionId, paneId) => {
-              setActiveSessionId(sessionId);
-              setActiveSessionPaneId(paneId);
+              // This should update the context
+              console.log('[TerminalApp] Pane selected:', sessionId, paneId);
             }}
             onNewSession={handleNewSession}
             onConnectHost={handleConnectHost}
@@ -427,9 +492,9 @@ export const TerminalApp = () => {
             <XTermSplitPane
               ref={splitPaneRef}
               layout="horizontal"
-              panes={splitPanes}
-              activePaneId={activePaneId}
-              onPaneFocus={setActivePaneId}
+              panes={getCurrentPanes()}
+              activePaneId={effectivePaneId}
+              onPaneFocus={handlePaneFocus}
               theme={currentTheme}
               fontSize={terminalSettings.fontSize}
               fontFamily={terminalSettings.fontFamily}
@@ -442,9 +507,9 @@ export const TerminalApp = () => {
             <XTermSplitPane
               ref={splitPaneRef}
               layout="quad"
-              panes={quadPanes}
-              activePaneId={activePaneId}
-              onPaneFocus={setActivePaneId}
+              panes={getCurrentPanes()}
+              activePaneId={effectivePaneId}
+              onPaneFocus={handlePaneFocus}
               theme={currentTheme}
               fontSize={terminalSettings.fontSize}
               fontFamily={terminalSettings.fontFamily}

@@ -184,6 +184,66 @@ impl TerminalManager {
         Ok(session)
     }
 
+    /// Create a new SSH session with a pre-connected PTY
+    pub async fn create_ssh_session(
+        &mut self,
+        name: String,
+        pty: Box<dyn PtyProcess>,
+        remote_host: String,
+    ) -> Result<TerminalSession, PtyError> {
+        let session_id = Ulid::new().to_string();
+        let pane_id = Ulid::new().to_string();
+
+        // Create pane
+        let pane = TerminalPane {
+            id: pane_id.clone(),
+            name: "Pane 1".to_string(),
+            active: true,
+        };
+
+        // Create PTY command channel
+        let (pty_cmd_tx, pty_cmd_rx) = mpsc::unbounded_channel();
+
+        // Create pane internal
+        let pane_internal = TerminalPaneInternal {
+            pane: pane.clone(),
+            pty_cmd_tx: pty_cmd_tx.clone(),
+            cwd: std::path::PathBuf::from(""),
+            history: Vec::new(),
+            exit_code: None,
+        };
+
+        self.panes.insert(pane_id.clone(), pane_internal);
+
+        // Spawn handler
+        Self::spawn_pty_handler(
+            session_id.clone(),
+            pane_id.clone(),
+            pty,
+            pty_cmd_rx,
+            self.event_tx.clone(),
+        );
+
+        let session = TerminalSession {
+            id: session_id.clone(),
+            name: name.clone(),
+            panes: vec![pane],
+            is_remote: true,
+            remote_host: Some(remote_host.clone()),
+        };
+
+        let session_internal = TerminalSessionInternal {
+            id: session_id.clone(),
+            name,
+            pane_ids: vec![pane_id],
+            is_remote: true,
+            remote_host: Some(remote_host),
+        };
+
+        self.sessions.insert(session_id.clone(), session_internal);
+        Ok(session)
+    }
+
     /// Create a new pane in an existing session - redesigned
     pub async fn create_pane(&mut self, session_id: &str) -> Result<TerminalPane, PtyError> {
         // Validate session exists

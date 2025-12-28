@@ -23,8 +23,8 @@ serde_json = "1.0"
 portable-pty = "0.8"
 tokio = { version = "1.35", features = ["full"] }
 async-trait = "0.1"
-thrussh = "0.21"
-thrussh-keys = "0.21"
+thrussh = "0.40.4"
+thrussh-keys = "0.23.2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
 tracing-appender = "0.2"
@@ -36,6 +36,7 @@ notify = "6.1"
 chrono = "0.4"
 which = "6.0"
 libc = "0.2.178"
+futures = "0.3"
 
 [features]
 # this feature is used for production builds or when `devPath` points to the filesystem
